@@ -299,7 +299,7 @@ function Result({
             onValueChange={(v) => setSelected(v[0] ?? null)}
           >
             {[...PRESETS, CUSTOM].map((p) => (
-              <ToggleGroupItem key={p} value={p} className="rounded-full px-3">
+              <ToggleGroupItem key={p} value={p} className="rounded-full px-3 aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary/90 aria-pressed:hover:text-primary-foreground">
                 {p}
               </ToggleGroupItem>
             ))}
