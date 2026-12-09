@@ -1,4 +1,6 @@
 export type Extracted = {
+  /** 리디렉션을 따라간 뒤의 최종 주소. 저장한 글의 같은 글 판단 기준. */
+  url: string;
   title: string;
   author: string;
   domain: string;
