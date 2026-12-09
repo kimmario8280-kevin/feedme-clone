@@ -1,0 +1,14 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "feedme-clone",
+
+  // Only the properties declared here are pushed to the hosted project.
+  "auth": {
+    "site_url": "http://localhost:3000",
+    "additional_redirect_urls": ["http://localhost:3000/**"],
+    "email": {
+      // Course choice: sign-up signs the user in immediately.
+      "enable_confirmations": false
+    }
+  }
+}
