@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 
 import { buildLlmText, buildMarkdown, toFileName } from "./markdown";
 
-const base = { title: "제목", author: "", domain: "a.com", content: "본문" };
+const base = { url: "https://a.com/p", title: "제목", author: "", domain: "a.com", content: "본문" };
 
 test("Markdown은 # 제목으로 시작하고 저자가 있으면 그 아래에 저자 줄이 온다", () => {
   expect(buildMarkdown(base)).toBe("# 제목\n\n본문");

@@ -1,12 +1,14 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import {
   CircleAlertIcon,
   ClipboardCopyIcon,
   DownloadIcon,
+  BookmarkIcon,
   LinkIcon,
   XIcon,
 } from "lucide-react";
@@ -39,17 +41,17 @@ const LLMS = [
   { name: "Claude", url: "https://claude.ai/new" },
 ] as const;
 
+export type SaveOutcome = { status: "saved" | "unauthenticated" | "error" };
+
 type State =
   | { status: "idle" }
   | { status: "loading" }
   | { status: "error"; message: string }
   | { status: "success"; data: Extracted };
 
-export function Converter() {
+export function Converter({ onSave }: { onSave?: (data: Extracted) => Promise<SaveOutcome> }) {
   const [url, setUrl] = useState("");
   const [state, setState] = useState<State>({ status: "idle" });
-  const [selected, setSelected] = useState<string | null>(null);
-  const [custom, setCustom] = useState("");
   const submitting = useRef(false);
   const requestId = useRef(0);
 
@@ -61,8 +63,6 @@ export function Converter() {
     submitting.current = false;
     setUrl("");
     setState({ status: "idle" });
-    setSelected(null);
-    setCustom("");
   }
 
   async function convert(target = url) {
@@ -70,8 +70,6 @@ export function Converter() {
     submitting.current = true;
     const id = ++requestId.current;
     setState({ status: "loading" });
-    setSelected(null);
-    setCustom("");
     try {
       const res = await fetch("/api/convert", {
         method: "POST",
@@ -201,31 +199,27 @@ export function Converter() {
       )}
 
       {state.status === "success" && (
-        <Result
-          data={state.data}
-          selected={selected}
-          setSelected={setSelected}
-          custom={custom}
-          setCustom={setCustom}
-        />
+        <ArticleResult data={state.data} onSave={onSave} />
       )}
     </main>
   );
 }
 
-function Result({
+/** 변환 결과(또는 저장한 글)를 보여 주고 복사·다운로드·LLM 전달을 제공하는 카드. */
+export function ArticleResult({
   data,
-  selected,
-  setSelected,
-  custom,
-  setCustom,
+  onSave,
+  actions,
 }: {
   data: Extracted;
-  selected: string | null;
-  setSelected: (v: string | null) => void;
-  custom: string;
-  setCustom: (v: string) => void;
+  onSave?: (data: Extracted) => Promise<SaveOutcome>;
+  /** 카드 안 첫 번째 줄 버튼 옆에 붙는 추가 동작(예: 삭제). */
+  actions?: ReactNode;
 }) {
+  const router = useRouter();
+  const [selected, setSelected] = useState<string | null>(null);
+  const [custom, setCustom] = useState("");
+  const [saving, setSaving] = useState(false);
   const markdown = buildMarkdown(data);
   const prompt = selected === CUSTOM ? custom : (selected ?? "");
 
@@ -248,6 +242,25 @@ function Result({
     a.download = toFileName(data.title, data.domain);
     a.click();
     URL.revokeObjectURL(href);
+  }
+
+  async function save() {
+    if (!onSave || saving) return;
+    setSaving(true);
+    try {
+      const outcome = await onSave(data);
+      if (outcome.status === "unauthenticated") {
+        router.push("/auth/login?next=/");
+      } else if (outcome.status === "saved") {
+        toast.success("저장했어요", { description: "저장한 글에서 다시 볼 수 있어요." });
+      } else {
+        toast.error("저장하지 못했어요", { description: "잠시 후 다시 시도해 주세요." });
+      }
+    } catch {
+      toast.error("저장하지 못했어요", { description: "잠시 후 다시 시도해 주세요." });
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function openIn(llm: (typeof LLMS)[number]) {
@@ -278,6 +291,12 @@ function Result({
       <Separator />
       <div className="flex flex-col gap-3.5 px-4 py-3">
         <div className="flex flex-wrap gap-2">
+          {onSave && (
+            <Button className="max-sm:flex-1" disabled={saving} onClick={save}>
+              <BookmarkIcon data-icon="inline-start" />
+              저장
+            </Button>
+          )}
           <Button variant="outline" className="max-sm:flex-1" onClick={() => copy(markdown, "Markdown을 복사했어요")}>
             <ClipboardCopyIcon data-icon="inline-start" />
             복사하기
@@ -286,6 +305,7 @@ function Result({
             <DownloadIcon data-icon="inline-start" />
             .md 다운로드
           </Button>
+          {actions}
         </div>
         <Separator />
         <div className="flex flex-col gap-2">

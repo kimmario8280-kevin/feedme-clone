@@ -32,6 +32,7 @@ export async function extractPage(input: string): Promise<Extracted> {
   const url = parseUrl(input);
 
   let html: string;
+  let finalUrl = url.href;
   try {
     const res = await fetch(url, {
       headers: { "user-agent": USER_AGENT, accept: "text/html,application/xhtml+xml" },
@@ -42,6 +43,7 @@ export async function extractPage(input: string): Promise<Extracted> {
       throw new ExtractError("fetch-failed", `페이지를 가져오지 못했어요 (HTTP ${res.status}). 주소를 확인하고 다시 시도해 주세요.`);
     }
     html = await res.text();
+    finalUrl = res.url || url.href;
   } catch (e) {
     if (e instanceof ExtractError) throw e;
     throw new ExtractError("fetch-failed", "사이트에 접속할 수 없거나 응답하지 않아요. 주소를 확인하고 다시 시도해 주세요.");
@@ -55,6 +57,7 @@ export async function extractPage(input: string): Promise<Extracted> {
     throw new ExtractError("empty", "이 페이지에서 본문을 찾지 못했어요. 로그인이 필요하거나 스크립트로 그려지는 페이지일 수 있어요.");
   }
   return {
+    url: finalUrl,
     title: (result.title ?? "").trim() || url.hostname,
     author: (result.author ?? "").trim(),
     domain: url.hostname,

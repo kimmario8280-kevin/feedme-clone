@@ -38,7 +38,8 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims()
   const user = data?.claims
 
-  if (!user && request.nextUrl.pathname.startsWith('/settings')) {
+  const { pathname } = request.nextUrl
+  if (!user && (pathname.startsWith('/settings') || pathname.startsWith('/saved'))) {
     const url = request.nextUrl.clone()
     url.pathname = '/auth/login'
     url.search = `?next=${encodeURIComponent(request.nextUrl.pathname)}`
