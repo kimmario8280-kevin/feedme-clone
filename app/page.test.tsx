@@ -1,16 +1,16 @@
 import { render, screen } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 
 import Home from "@/app/page";
 
-test("홈 화면은 시작 안내 제목과 배포 링크를 보여준다", () => {
+vi.mock("next-themes", () => ({
+  useTheme: () => ({ resolvedTheme: "light", setTheme: () => {} }),
+}));
+
+test("홈 화면은 빈 상태 안내와 비활성 변환 버튼을 보여준다", () => {
   render(<Home />);
 
-  expect(
-    screen.getByRole("heading", { level: 1, name: /To get started/i })
-  ).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: /Deploy Now/i })).toHaveAttribute(
-    "href",
-    expect.stringContaining("vercel.com/new")
-  );
+  expect(screen.getByRole("heading", { level: 1, name: /URL → Markdown/ })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "변환" })).toBeDisabled();
+  expect(screen.getByText("주소를 붙여넣고 변환해 보세요")).toBeInTheDocument();
 });
